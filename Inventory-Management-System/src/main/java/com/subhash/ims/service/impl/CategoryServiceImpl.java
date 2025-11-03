@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -96,5 +97,13 @@ public class CategoryServiceImpl implements CategoryService {
                     + "' is already a sub-category");
         }
         return parent;
+    }
+
+    @Override
+    public List<CategoryDropdownResponse> getDropdownList() {
+        List<Category> categories = categoryRepository.findAll();
+        return categories.stream()
+                .map(cat -> new CategoryDropdownResponse(cat.getId(), cat.getName()))
+                .collect(Collectors.toList());
     }
 }

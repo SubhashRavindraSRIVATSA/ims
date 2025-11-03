@@ -42,4 +42,9 @@ public class CategoryController {
         categoryService.deleteCategory(id);
         return ResponseEntity.noContent().build();
     }
+
+    @GetMapping("/dropdown")
+    public List<CategoryDropdownResponse> getDropdownList() {
+        return categoryService.getDropdownList();
+    }
 }
