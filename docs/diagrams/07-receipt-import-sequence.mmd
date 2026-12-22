@@ -1,0 +1,27 @@
+sequenceDiagram
+    actor U as User
+    participant W as ReceiptImport page
+    participant S as ReceiptServiceImpl
+    participant X as Extractor and Parser
+    participant K as StockService
+    participant DB as MySQL
+    U->>W: drop a PDF or photo
+    W->>S: POST /api/receipts/analyze
+    S->>X: extract text, parse lines
+    S->>DB: load categories and supermarkets
+    S->>K: findExisting(name, shop, unit)
+    S-->>W: Draft with items and warnings, nothing saved
+    U->>W: review, correct, untick
+    W->>S: POST /api/receipts/import
+    Note over S,DB: one transaction
+    loop each item
+        S->>DB: find or create category and parent
+        S->>K: findExisting(name, shop, unit)
+        alt product exists
+            S->>K: topUp(quantity, unit, price)
+        else new product
+            S->>DB: insert product
+        end
+    end
+    S-->>W: ImportResult
+    W->>U: confirmation, go to /products

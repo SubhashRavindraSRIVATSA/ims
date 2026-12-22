@@ -1,0 +1,91 @@
+<div class="page-header">
+  <div>
+    <h1>Dashboard</h1>
+    <p>Overview of your stock, categories and what needs attention.</p>
+  </div>
+  <div class="page-actions">
+    <a mat-stroked-button routerLink="/categories"><mat-icon>category</mat-icon> Categories</a>
+    <a mat-flat-button routerLink="/create-product"><mat-icon>add</mat-icon> Add product</a>
+  </div>
+</div>
+
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+}
+
+@if (stats(); as s) {
+  <div class="tiles">
+    <mat-card appearance="outlined">
+      <mat-card-content class="tile">
+        <span class="chip green"><mat-icon>inventory_2</mat-icon></span>
+        <div><div class="lbl">Products</div><div class="num">{{ s.totalProducts }}</div></div>
+      </mat-card-content>
+    </mat-card>
+    <mat-card appearance="outlined">
+      <mat-card-content class="tile">
+        <span class="chip blue"><mat-icon>category</mat-icon></span>
+        <div><div class="lbl">Categories</div><div class="num">{{ s.totalCategories }}</div></div>
+      </mat-card-content>
+    </mat-card>
+    <mat-card appearance="outlined">
+      <mat-card-content class="tile">
+        <span class="chip violet"><mat-icon>euro</mat-icon></span>
+        <div><div class="lbl">Total stock value</div><div class="num">{{ s.inventoryValue | currency: 'EUR' : 'symbol' : '1.0-0' }}</div></div>
+      </mat-card-content>
+    </mat-card>
+    <mat-card appearance="outlined">
+      <mat-card-content class="tile">
+        <span class="chip" [class.amber]="s.lowStockCount === 0" [class.red]="s.lowStockCount > 0"><mat-icon>warning_amber</mat-icon></span>
+        <div>
+          <div class="lbl">Low stock (≤ {{ s.lowStockThreshold }})</div>
+          <div class="num">{{ s.lowStockCount }} <small>{{ s.outOfStockCount }} out of stock</small></div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  </div>
+
+  <div class="panels">
+    <mat-card appearance="outlined">
+      <mat-card-content class="panel">
+        <h3 class="card-title">Stock value by category</h3>
+        <p class="muted sub">Share of total inventory value</p>
+        @for (c of s.categories; track c.id) {
+          <div class="cat-row">
+            <div class="cat-head">
+              <span class="cat-name"><app-category-icon [icon]="c.icon" [name]="c.name" [size]="26" />{{ c.name }} <small>{{ c.productCount }} products</small></span>
+              <span class="cat-val">{{ c.value | currency: 'EUR' : 'symbol' : '1.0-0' }}</span>
+            </div>
+            <mat-progress-bar mode="determinate" [value]="share(c.value)"></mat-progress-bar>
+          </div>
+        } @empty {
+          <p class="muted">No categories yet. <a routerLink="/categories">Create one</a> to get started.</p>
+        }
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card appearance="outlined">
+      <mat-card-content class="panel">
+        <h3 class="card-title">Needs restocking</h3>
+        <p class="muted sub">Products at or below the threshold</p>
+        @for (item of s.lowStockItems; track item.id) {
+          <a class="low-row" [routerLink]="['/product-details', item.id]">
+            <div class="low-main">
+              <app-product-icon [icon]="item.icon" [name]="item.name" [categoryIcon]="item.categoryIcon" [categoryName]="item.categoryName" [size]="36" />
+              <div>
+                <div class="low-name">{{ item.name }}</div>
+                <div class="muted low-cat">{{ item.categoryName }}</div>
+              </div>
+            </div>
+            @if (item.quantity === 0) {
+              <span class="pill out">Out of stock</span>
+            } @else {
+              <span class="pill low">{{ item.quantity }} {{ unitService.symbol(item.unit) }} left</span>
+            }
+          </a>
+        } @empty {
+          <p class="muted">Everything is well stocked.</p>
+        }
+      </mat-card-content>
+    </mat-card>
+  </div>
+}

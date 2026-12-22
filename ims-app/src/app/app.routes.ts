@@ -1,23 +1,14 @@
-import { RouterModule, Routes } from '@angular/router';
-import { ProductList } from './product/product-list/product-list';
-import { ProductCreation } from './product/product-creation/product-creation';
-import { ProductUpdate } from './product/product-update/product-update';
-import { ProductDetails } from './product/product-details/product-details';
-import { NgModule } from '@angular/core';
+import { Routes } from '@angular/router';
 
+// Each page is lazy-loaded so the first paint only downloads what it needs.
 export const routes: Routes = [
-  {path: 'products', component: ProductList},
-  {path: '', redirectTo: 'products', pathMatch: 'full'},
-  {path: 'create-product', component: ProductCreation},
-  {path: 'product-update/:id', component: ProductUpdate},
-  {path: 'product-details/:id', component: ProductDetails},
-  // {path: 'categories', component: CategoryListComponent},
-  // {path: 'create-category', component: CategoryCreationComponent},
-  // {path: 'category-update/:id', component: CategoryUpdateComponent}
+  { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
+  { path: 'dashboard', loadComponent: () => import('./dashboard/dashboard').then((m) => m.Dashboard) },
+  { path: 'products', loadComponent: () => import('./product/product-list/product-list').then((m) => m.ProductList) },
+  { path: 'create-product', loadComponent: () => import('./product/product-creation/product-creation').then((m) => m.ProductCreation) },
+  { path: 'product-update/:id', loadComponent: () => import('./product/product-creation/product-creation').then((m) => m.ProductCreation) },
+  { path: 'product-details/:id', loadComponent: () => import('./product/product-details/product-details').then((m) => m.ProductDetails) },
+  { path: 'import-receipt', loadComponent: () => import('./receipt/receipt-import').then((m) => m.ReceiptImport) },
+  { path: 'categories', loadComponent: () => import('./category/category-list').then((m) => m.CategoryList) },
+  { path: '**', redirectTo: 'dashboard' },
 ];
-
-@NgModule({
-  imports: [RouterModule.forRoot(routes)],
-  exports: [RouterModule]
-})
-export class AppRoutingModule {}

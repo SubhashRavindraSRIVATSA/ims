@@ -1,0 +1,11 @@
+flowchart TD
+    S[Receipt text] --> A{"Any 'code price total' row?"}
+    A -- "yes, Action layout" --> B["Each numbers row starts an article<br/>the next 1-2 lines form its name"]
+    A -- no --> C[Read line by line]
+    C --> E["Weight or quantity detail:<br/>set quantity, unit, shelf price"]
+    C --> F["Name, unit price, qty, total:<br/>new article if numbers agree"]
+    C --> G["Name and total: new article"]
+    C --> H["Negative amount: discount<br/>on the previous article"]
+    C --> I["Name only: keep for a<br/>following weight line"]
+    C --> J["Total or Nombre de lignes: stop"]
+    B & E & F & G & H --> R["Paid price per unit =<br/>(shelf price x qty - discount) / qty"]

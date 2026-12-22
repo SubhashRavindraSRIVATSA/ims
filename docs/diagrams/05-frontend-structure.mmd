@@ -1,0 +1,28 @@
+flowchart LR
+    App["App shell<br/>sidebar + router outlet"]
+    subgraph pages["Lazy-loaded pages"]
+        D[Dashboard]
+        L[ProductList]
+        F["ProductCreation<br/>create and edit"]
+        V[ProductDetails]
+        R[ReceiptImport]
+        C[CategoryList]
+    end
+    subgraph services["Services"]
+        DS[DashboardService]
+        PS[ProductService]
+        CS[CategoryService]
+        SS[SupermarketService]
+        US[UnitService]
+        RS[ReceiptService]
+        EX["PdfExportService<br/>csv-export"]
+    end
+    API[["REST API /api"]]
+    App --> D & L & F & V & R & C
+    D --> DS & US
+    L --> PS & CS & SS & US & EX
+    F --> PS & CS & SS & US
+    V --> PS & US
+    R --> RS & CS & SS & US
+    C --> CS
+    DS & PS & CS & SS & US & RS --> API

@@ -1,37 +1,37 @@
-import { HttpClient } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { HttpClient, HttpResponse } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Product } from '../entity/product';
+import { Product, ProductPayload } from '../entity/product';
+import { API_URL } from './api';
 
-@Injectable({
-  providedIn: 'root',
-})
+@Injectable({ providedIn: 'root' })
 export class ProductService {
+  private http = inject(HttpClient);
+  private baseURL = `${API_URL}/products`;
 
-  private baseURL = "http://localhost:8080/api/products" ;
-
-  constructor(
-    private httpClient: HttpClient
-  ) { }
-
-  getProductsList(): Observable<any> {
-    return this.httpClient.get(`${this.baseURL}`);
+  getProductsList(): Observable<Product[]> {
+    return this.http.get<Product[]>(this.baseURL);
   }
 
-  createProduct(product: Product): Observable<Object>{
-    return this.httpClient.post(`${this.baseURL}`, product);
+  getProductById(id: number): Observable<Product> {
+    return this.http.get<Product>(`${this.baseURL}/${id}`);
   }
 
-  getProducteById({ id }: { id: number; }): Observable<Product>{
-    return this.httpClient.get<Product>(`${this.baseURL}/${id}`);
+  /** Status 201 = a new product; 200 = an existing one (same name and supermarket) was topped up. */
+  createProduct(product: ProductPayload): Observable<HttpResponse<Product>> {
+    return this.http.post<Product>(this.baseURL, product, { observe: 'response' });
   }
 
-  updateProduct(id: number, product: Product): Observable<Object>{
-    return this.httpClient.put(`${this.baseURL}/${id}`, product);
+  updateProduct(id: number, product: ProductPayload): Observable<Product> {
+    return this.http.put<Product>(`${this.baseURL}/${id}`, product);
   }
 
-  deleteProduct(id: number): Observable<Object>{
-    return this.httpClient.delete(`${this.baseURL}/${id}`);
+  /** Deletes all of them or none; returns how many were removed. */
+  deleteProducts(ids: number[]): Observable<number> {
+    return this.http.post<number>(`${this.baseURL}/bulk-delete`, ids);
   }
 
+  deleteProduct(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseURL}/${id}`);
+  }
 }

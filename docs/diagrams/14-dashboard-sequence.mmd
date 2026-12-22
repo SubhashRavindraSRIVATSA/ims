@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant W as Dashboard page
+    participant S as DashboardService
+    participant DB as MySQL
+    W->>S: GET /api/dashboard?lowStockThreshold=10
+    S->>DB: totals per category (LEFT JOIN, GROUP BY)
+    S->>DB: products with quantity at or below threshold
+    S->>DB: product and category counts
+    S->>DB: stock value, out-of-stock count
+    S-->>W: DashboardStats

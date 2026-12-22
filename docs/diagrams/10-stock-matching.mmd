@@ -1,0 +1,8 @@
+flowchart TD
+    A["Incoming product:<br/>name, supermarket, unit, quantity, price"] --> B["Name key: case, accents, plural,<br/>French to English, word order"]
+    B --> C{"Same key at the<br/>same supermarket?"}
+    C -- no --> N[Create a new product]
+    C -- yes --> D[Prefer same unit, then compatible unit]
+    D --> E{Units compatible?}
+    E -- "no: pieces vs weight or volume" --> F[HTTP 409, nothing saved]
+    E -- yes --> G["Convert to the larger unit,<br/>add quantity, take the latest price"]

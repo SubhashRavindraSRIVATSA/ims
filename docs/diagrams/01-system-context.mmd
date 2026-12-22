@@ -1,0 +1,16 @@
+flowchart LR
+    user([User])
+    subgraph pc["User's computer"]
+        browser["Browser<br/>Angular 21 app<br/>localhost:4200"]
+        api["Spring Boot 3.3 REST API<br/>localhost:8080"]
+        ocr["Tesseract OCR via tess4j<br/>languages fra + eng"]
+        pdf["Apache PDFBox"]
+        db[("MySQL<br/>localhost:3308 / gms2")]
+    end
+    fonts["Google Fonts and Material Icons"]
+    user --> browser
+    browser -- "JSON and file upload over HTTP" --> api
+    browser -. "page assets" .-> fonts
+    api -- JDBC --> db
+    api --> ocr
+    api --> pdf

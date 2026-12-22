@@ -1,1 +1,45 @@
-<p>product-details works!</p>
+<a mat-button routerLink="/products" class="back"><mat-icon>arrow_back</mat-icon> Back to products</a>
+
+@if (product(); as p) {
+  <div class="page-header">
+    <div class="title-row">
+      <app-product-icon [icon]="p.icon" [name]="p.name" [categoryIcon]="p.category.icon" [categoryName]="p.category.name" [size]="56" />
+      <div>
+        <h1>{{ p.name }}</h1>
+        <p><span class="cat-tag"><app-category-icon [icon]="p.category.icon" [name]="p.category.name" [size]="20" />{{ p.category.name }}</span></p>
+      </div>
+    </div>
+    <div class="page-actions">
+      <button mat-stroked-button (click)="delete()"><mat-icon>delete_outline</mat-icon> Delete</button>
+      <a mat-flat-button [routerLink]="['/product-update', p.id]"><mat-icon>edit</mat-icon> Edit</a>
+    </div>
+  </div>
+
+  <div class="grid">
+    <mat-card appearance="outlined">
+      <mat-card-content class="box">
+        <h3 class="card-title">Details</h3>
+        <p class="desc">{{ p.description || 'No description provided.' }}</p>
+        <dl>
+          <dt>Supermarket</dt><dd>{{ p.supermarket.name }}</dd>
+          <dt>Unit</dt><dd>{{ unitService.label(p.unit) }}</dd>
+          <dt>Price</dt><dd>{{ p.price | currency: 'EUR' : 'symbol' : '1.2-3' }} per {{ unitService.symbol(p.unit) }}</dd>
+          <dt>Last updated</dt><dd>{{ p.updatedAt ? (p.updatedAt | date: 'dd MMM yyyy, HH:mm') : '—' }}</dd>
+        </dl>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card appearance="outlined">
+      <mat-card-content class="box">
+        <h3 class="card-title">Stock</h3>
+        <div class="big">{{ p.quantity }} <small>{{ unitService.symbol(p.unit) }}</small></div>
+        <span class="pill" [class.low]="p.quantity <= lowStock && p.quantity > 0" [class.out]="p.quantity === 0">
+          @if (p.quantity === 0) { Out of stock } @else if (p.quantity <= lowStock) { Low stock } @else { In stock }
+        </span>
+        <dl class="value">
+          <dt>Stock value</dt><dd>{{ p.price * p.quantity | currency: 'EUR' }}</dd>
+        </dl>
+      </mat-card-content>
+    </mat-card>
+  </div>
+}

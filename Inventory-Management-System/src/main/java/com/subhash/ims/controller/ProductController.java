@@ -2,8 +2,8 @@ package com.subhash.ims.controller;
 
 import com.subhash.ims.entity.Product;
 import com.subhash.ims.service.ProductService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -11,54 +11,47 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@CrossOrigin(origins = "http://localhost:4200")
 @RequestMapping("/api/products")
 @RequiredArgsConstructor
-@Slf4j
 public class ProductController {
     private final ProductService productService;
 
     @PostMapping
-    public ResponseEntity<Product> createProduct(
-            @RequestBody Product product) {
-        return ResponseEntity
-                .status(HttpStatus.CREATED)
-                .body(productService.createProduct(product));
+    public ResponseEntity<Product> createProduct(@Valid @RequestBody Product product) {
+        // 201 = a new product, 200 = an existing one was topped up
+        ProductService.Saved saved = productService.createProduct(product);
+        return ResponseEntity.status(saved.restocked() ? HttpStatus.OK : HttpStatus.CREATED).body(saved.product());
     }
 
     @GetMapping
     public ResponseEntity<List<Product>> getAllProducts() {
-        return ResponseEntity.ok(
-                productService.getAllProducts());
+        return ResponseEntity.ok(productService.getAllProducts());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Product> getProductById(
-            @PathVariable Long id) {
-        return ResponseEntity.ok(
-                productService.getProductById(id));
+    public ResponseEntity<Product> getProductById(@PathVariable Long id) {
+        return ResponseEntity.ok(productService.getProductById(id));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Product> updateProduct(
-            @PathVariable Long id,
-            @RequestBody Product product) {
-        return ResponseEntity.ok(
-                productService.updateProduct(id, product));
+    public ResponseEntity<Product> updateProduct(@PathVariable Long id, @Valid @RequestBody Product product) {
+        return ResponseEntity.ok(productService.updateProduct(id, product));
+    }
+
+    /** Deletes several products in one transaction; returns how many were removed. */
+    @PostMapping("/bulk-delete")
+    public ResponseEntity<Integer> deleteProducts(@RequestBody List<Long> ids) {
+        return ResponseEntity.ok(productService.deleteProducts(ids));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteProduct(
-            @PathVariable Long id) {
+    public ResponseEntity<Void> deleteProduct(@PathVariable Long id) {
         productService.deleteProduct(id);
         return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/category/{categoryId}")
-    public ResponseEntity<List<Product>> getProductsByCategory(
-            @PathVariable Long categoryId) {
-        return ResponseEntity.ok(
-                productService.getProductsByCategory(categoryId));
+    public ResponseEntity<List<Product>> getProductsByCategory(@PathVariable Long categoryId) {
+        return ResponseEntity.ok(productService.getProductsByCategory(categoryId));
     }
-
 }

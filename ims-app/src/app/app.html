@@ -1,20 +1,24 @@
-<nav class="navbar navbar-expand-sm bg-primary navbar-dark">
-    <ul class = "navbar-nav">
-        <li class = "nav-item">
-            <a routerLink="products" routerLinkActive="active" class="nav-link" >Products</a>
-        </li>
-        <li class = "nav-item">
-            <a routerLink="categories" routerLinkActive="active" class="nav-link">Categories</a>
-        </li>
-    </ul>
-  </nav>
-
-<h1 class="text-center"> Grocery Management System </h1>
-<div class = "container">
-    <router-outlet></router-outlet>
-</div>
-<footer class = "footer">
-    <div class = "container">
-        <span>All Rights Reserved 2023 @ Subhash SRIVATSA</span>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="logo"><mat-icon>eco</mat-icon></span>
+      <div>
+        <div class="brand-name">Grocery IMS</div>
+        <div class="brand-sub">Inventory manager</div>
+      </div>
     </div>
-</footer>
+
+    <nav class="nav">
+      <a class="nav-link" routerLink="/dashboard" routerLinkActive="active"><mat-icon>space_dashboard</mat-icon><span>Dashboard</span></a>
+      <a class="nav-link" routerLink="/products" routerLinkActive="active"><mat-icon>inventory_2</mat-icon><span>Products</span></a>
+      <a class="nav-link" routerLink="/import-receipt" routerLinkActive="active"><mat-icon>receipt_long</mat-icon><span>Import receipt</span></a>
+      <a class="nav-link" routerLink="/categories" routerLinkActive="active"><mat-icon>category</mat-icon><span>Categories</span></a>
+    </nav>
+
+    <div class="side-foot">&copy; 2023 Subhash Srivatsa</div>
+  </aside>
+
+  <main class="content">
+    <router-outlet></router-outlet>
+  </main>
+</div>

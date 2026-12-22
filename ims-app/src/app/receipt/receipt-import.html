@@ -1,0 +1,146 @@
+<div class="page-header">
+  <div>
+    <h1>Import receipt</h1>
+    <p>Upload a supermarket receipt (PDF or photo). Products and categories are read for you to review before anything is saved.</p>
+  </div>
+</div>
+
+@if (rows().length === 0) {
+  <mat-card appearance="outlined">
+    <mat-card-content class="wrap">
+      @if (analyzing()) {
+        <div class="busy">
+          <mat-icon>receipt_long</mat-icon>
+          <div class="busy-title">Reading {{ fileName() }}...</div>
+          <div class="busy-sub">This usually takes a few seconds.</div>
+          <mat-progress-bar mode="indeterminate" />
+        </div>
+      } @else {
+        <label
+          class="drop"
+          [class.over]="dragging()"
+          (dragover)="onDragOver($event)"
+          (dragleave)="dragging.set(false)"
+          (drop)="onDrop($event)"
+        >
+          <input type="file" [accept]="accept" (change)="onPick($event)" hidden />
+          <mat-icon>upload_file</mat-icon>
+          <span class="drop-title">Drop a receipt here, or click to choose a file</span>
+          <span class="drop-sub">PDF, JPEG, PNG, GIF or BMP &middot; images up to 10 MB, PDFs up to 20 MB</span>
+        </label>
+        <p class="privacy">
+          <mat-icon>info</mat-icon>
+          The receipt is read on your computer and never uploaded. Reading is automatic, so check the result before importing.
+        </p>
+      }
+    </mat-card-content>
+  </mat-card>
+} @else {
+  <mat-card appearance="outlined" class="head-card">
+    <mat-card-content class="head">
+      <div class="shop">
+        <app-searchable-select
+          label="Supermarket"
+          [options]="supermarketOptions()"
+          [required]="true"
+          [ngModel]="supermarketId()"
+          (ngModelChange)="supermarketId.set($event)"
+          [hint]="supermarketId() === null && detectedShop() ? 'Read from receipt: ' + detectedShop() + ' (not in your list)' : ''"
+        />
+      </div>
+      <div class="file-info">
+        <mat-icon>description</mat-icon>
+        <span>{{ fileName() }}</span>
+        <button mat-button type="button" (click)="reset()">Choose another file</button>
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  @if (warnings().length) {
+    <div class="warn">
+      <mat-icon>warning_amber</mat-icon>
+      <ul>
+        @for (w of warnings(); track $index) { <li>{{ w }}</li> }
+      </ul>
+    </div>
+  }
+
+  <mat-card appearance="outlined">
+    <mat-card-content class="wrap">
+      <datalist id="cat-names">
+        @for (n of categoryNames(); track n) { <option [value]="n"></option> }
+      </datalist>
+      <datalist id="top-names">
+        @for (n of topLevelNames(); track n) { <option [value]="n"></option> }
+      </datalist>
+
+      <div class="table-scroll">
+        <table class="review">
+          <thead>
+            <tr>
+              <th class="c-in">
+                <input type="checkbox" aria-label="Select all" [checked]="selectedCount() === rows().length" (change)="toggleAll($any($event.target).checked)" />
+              </th>
+              <th>Product</th>
+              <th class="c-num">Quantity</th>
+              <th class="c-unit">Unit</th>
+              <th class="c-num">Price / unit (&euro;)</th>
+              <th>Category</th>
+              <th>Under (sub-category of)</th>
+              <th class="c-x"></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of rows(); track $index; let i = $index) {
+              <tr [class.off]="!r.include">
+                <td class="c-in"><input type="checkbox" [checked]="r.include" (change)="update(i, { include: $any($event.target).checked })" [attr.aria-label]="'Include ' + r.name" /></td>
+                <td><input class="cell" [value]="r.name" (input)="update(i, { name: text($event) })" />
+                  @if (r.description) { <div class="muted">{{ r.description }}</div> }
+                </td>
+                <td class="c-num"><input class="cell" type="number" min="0" step="0.001" [value]="r.quantity" (input)="update(i, { quantity: num($event) })" /></td>
+                <td class="c-unit">
+                  <select class="cell" [value]="r.unit" (change)="update(i, { unit: $any(text($event)) })">
+                    @for (u of units(); track u.code) { <option [value]="u.code" [selected]="u.code === r.unit">{{ u.label }}</option> }
+                  </select>
+                </td>
+                <td class="c-num"><input class="cell" type="number" min="0" step="0.001" [value]="r.unitPrice" (input)="update(i, { unitPrice: num($event) })" /></td>
+                <td>
+                  <div class="cat-cell">
+                    <input class="cell" list="cat-names" [value]="r.categoryName" (input)="update(i, { categoryName: text($event) })" />
+                    @if (isNew(r)) { <span class="new-tag">NEW</span> }
+                  </div>
+                </td>
+                <td>
+                  @if (isNew(r)) {
+                    <input class="cell" list="top-names" placeholder="None (top-level)" [value]="r.parentCategoryName" (input)="update(i, { parentCategoryName: text($event) })" />
+                  } @else {
+                    <span class="muted">{{ existingParent(r) ?? 'Existing category' }}</span>
+                  }
+                </td>
+                <td class="c-x"><button mat-icon-button type="button" aria-label="Remove line" (click)="remove(i)"><mat-icon>close</mat-icon></button></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="foot">
+        <div class="sum">
+          <strong>{{ selectedCount() }}</strong> of {{ rows().length }} lines selected &middot;
+          total <strong>{{ total() | currency: 'EUR' }}</strong>
+        </div>
+        <div class="foot-actions">
+          <button mat-button type="button" (click)="reset()">Cancel</button>
+          <button mat-flat-button type="button" [disabled]="!canImport()" (click)="import()">
+            <mat-icon>playlist_add_check</mat-icon>
+            {{ importing() ? 'Importing...' : 'Import ' + selectedCount() + ' products' }}
+          </button>
+        </div>
+      </div>
+      <p class="hint">
+        Products that already exist for this supermarket (same name; g/kg and mL/L are converted) are restocked and their price is updated.
+        A new category can be placed under an existing one by filling the last column.
+      </p>
+    </mat-card-content>
+  </mat-card>
+}

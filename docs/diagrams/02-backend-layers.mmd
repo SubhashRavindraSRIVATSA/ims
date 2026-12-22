@@ -1,0 +1,35 @@
+flowchart LR
+    subgraph web["Web layer"]
+        PC[ProductController]
+        CC[CategoryController]
+        RC[ReceiptController]
+        DC[DashboardController]
+        SC[SupermarketController]
+        UC[UnitController]
+    end
+    subgraph svc["Service layer"]
+        PS[ProductServiceImpl]
+        CS[CategoryServiceImpl]
+        RS[ReceiptServiceImpl]
+        DS[DashboardService]
+        STK[StockService]
+        PN[ProductNames]
+        TX[ReceiptTextExtractor]
+        RP[ReceiptParser]
+        CG[CategoryGuesser]
+    end
+    subgraph data["Repositories"]
+        PR[(ProductRepository)]
+        CR[(CategoryRepository)]
+        SR[(SupermarketRepository)]
+    end
+    PC --> PS
+    CC --> CS
+    RC --> RS
+    DC --> DS
+    SC --> SR
+    PS --> STK & PR & CR & SR
+    CS --> CR & PR
+    RS --> STK & TX & RP & CG & PR & CR & SR
+    DS --> PR & CR
+    STK --> PN & PR

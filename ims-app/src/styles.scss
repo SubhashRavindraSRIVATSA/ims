@@ -1,0 +1,144 @@
+@use '@angular/material' as mat;
+
+html {
+  color-scheme: light;
+  @include mat.theme((
+    color: (
+      primary: mat.$green-palette,
+      tertiary: mat.$orange-palette,
+    ),
+    typography: (
+      plain-family: 'Inter',
+      brand-family: 'Manrope',
+      bold-weight: 700,
+      medium-weight: 500,
+      regular-weight: 400,
+    ),
+    density: -1
+  ));
+
+  // Design tokens
+  --ims-bg: #f4f7f5;
+  --ims-surface: #ffffff;
+  --ims-border: #e4e9e6;
+  --ims-text: #1c2b26;
+  --ims-muted: #6b7a74;
+  --ims-brand: #0f6b4f;
+  --ims-brand-soft: #e3f4ec;
+  --ims-sidebar: #0d2a21;
+  --ims-ok: #047857;       --ims-ok-bg: #d9f3e6;
+  --ims-warn: #b45309;     --ims-warn-bg: #fdf0d2;
+  --ims-danger: #b91c1c;   --ims-danger-bg: #fde4e4;
+  --ims-radius: 14px;
+  --ims-shadow: 0 1px 2px rgba(16, 40, 31, 0.05), 0 4px 14px rgba(16, 40, 31, 0.05);
+
+  // Material token overrides
+  --mat-card-outlined-container-shape: var(--ims-radius);
+  --mat-card-outlined-outline-color: var(--ims-border);
+  --mat-button-filled-container-shape: 10px;
+  --mat-button-outlined-container-shape: 10px;
+  --mat-button-text-container-shape: 10px;
+  --mat-button-filled-container-color: var(--ims-brand);
+  --mat-button-filled-label-text-color: #fff;
+  --mat-button-outlined-outline-color: var(--ims-border);
+  --mat-form-field-container-height: 48px;
+  --mat-table-row-item-outline-color: var(--ims-border);
+  --mat-dialog-container-shape: 18px;
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; margin: 0; }
+
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+  background: var(--ims-bg);
+  color: var(--ims-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, .brand-font { font-family: 'Manrope', 'Inter', sans-serif; letter-spacing: -0.02em; }
+
+a { color: var(--ims-brand); }
+
+/* ---------- Page scaffolding ---------- */
+.page-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 22px;
+
+  h1 { margin: 0; font-size: 26px; font-weight: 700; }
+  p { margin: 4px 0 0; color: var(--ims-muted); font-size: 14px; }
+  .page-actions { display: flex; gap: 10px; align-items: center; }
+}
+
+mat-card.mat-mdc-card {
+  background: var(--ims-surface);
+  box-shadow: var(--ims-shadow);
+  border-radius: var(--ims-radius);
+}
+
+.card-title {
+  font-family: 'Manrope', sans-serif;
+  font-weight: 700;
+  font-size: 16px;
+  margin: 0 0 4px;
+}
+
+.muted { color: var(--ims-muted); }
+
+/* ---------- Tables ---------- */
+table.mat-mdc-table { background: transparent; }
+
+th.mat-mdc-header-cell {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ims-muted);
+  background: #f8faf9;
+  border-bottom: 1px solid var(--ims-border);
+}
+
+td.mat-mdc-cell { font-size: 14px; color: var(--ims-text); }
+
+tr.mat-mdc-row { transition: background 0.15s; }
+tr.mat-mdc-row:hover { background: #f6faf8; }
+
+/* ---------- Status pills ---------- */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--ims-ok-bg);
+  color: var(--ims-ok);
+
+  &::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  &.low { background: var(--ims-warn-bg); color: var(--ims-warn); }
+  &.out { background: var(--ims-danger-bg); color: var(--ims-danger); }
+}
+
+.cat-tag {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 8px;
+  background: var(--ims-brand-soft);
+  color: var(--ims-brand);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+/* ---------- Snackbar ---------- */
+.mat-mdc-snack-bar-container { --mdc-snackbar-container-shape: 12px; }
+
+/* Category icons inline with text */
+.opt-row { display: inline-flex; align-items: center; gap: 10px; }
+.cat-tag { display: inline-flex !important; align-items: center; gap: 7px; padding-left: 4px !important; }

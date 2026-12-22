@@ -1,0 +1,13 @@
+flowchart TD
+    A[Save a category] --> B{Name already used?}
+    B -- yes --> X[409 Conflict]
+    B -- no --> C{Parent chosen?}
+    C -- no --> OK[Save as top level]
+    C -- yes --> D{"Parent is a sub-category<br/>or the category itself?"}
+    D -- yes --> X
+    D -- no --> E{"Editing a category<br/>that has children?"}
+    E -- yes --> X
+    E -- no --> OK2[Save as sub-category]
+    Z[Delete a category] --> F{"Has sub-categories<br/>or products?"}
+    F -- yes --> X
+    F -- no --> G[204 Deleted]

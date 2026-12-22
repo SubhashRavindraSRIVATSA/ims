@@ -1,0 +1,9 @@
+flowchart LR
+    side{{Sidebar}} --> dash["/dashboard"] & prod["/products"] & imp["/import-receipt"] & cat["/categories"]
+    dash --> cat
+    dash --> new["/create-product"]
+    prod --> new
+    prod --> det["/product-details/:id"]
+    prod --> upd["/product-update/:id"]
+    det --> upd
+    imp -- "after import" --> prod

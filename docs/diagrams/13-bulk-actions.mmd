@@ -1,0 +1,8 @@
+flowchart TD
+    A["Tick rows, or the header box<br/>for all filtered rows on all pages"] --> B[Bulk toolbar]
+    B --> C["Export PDF, built in the browser"]
+    B --> D["Export CSV, built in the browser"]
+    B --> E[Delete]
+    E --> F{"Confirm, with count<br/>of hidden rows"}
+    F -- cancel --> B
+    F -- delete --> G["POST /api/products/bulk-delete<br/>one transaction"] --> H[Reload the list]

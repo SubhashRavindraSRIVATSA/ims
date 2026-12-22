@@ -1,0 +1,26 @@
+erDiagram
+    CATEGORIES |o--o{ CATEGORIES : "parent of"
+    CATEGORIES ||--o{ PRODUCTS : "classifies"
+    SUPERMARKETS ||--o{ PRODUCTS : "supplies"
+    CATEGORIES {
+        bigint id PK
+        varchar name UK "required, max 100"
+        varchar icon "optional, max 50"
+        bigint parent_id FK "null when top level"
+    }
+    SUPERMARKETS {
+        bigint id PK
+        varchar name UK "required, max 100"
+    }
+    PRODUCTS {
+        bigint id PK
+        varchar name "required"
+        varchar description "optional"
+        decimal price "12,3 per one unit"
+        decimal quantity "12,3 stock on hand"
+        varchar unit "Units enum"
+        varchar icon "optional"
+        bigint category_id FK "required"
+        bigint supermarket_id FK "required"
+        datetime updated_at "set by Hibernate"
+    }

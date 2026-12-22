@@ -1,0 +1,33 @@
+classDiagram
+    direction LR
+    class Product {
+        Long id
+        String name
+        String description
+        BigDecimal price
+        BigDecimal quantity
+        Units unit
+        String icon
+        LocalDateTime updatedAt
+    }
+    class Category {
+        Long id
+        String name
+        String icon
+    }
+    class Supermarket {
+        Long id
+        String name
+    }
+    class Units {
+        <<enumeration>>
+        GRAMS
+        KILOGRAMS
+        LITRES
+        MILLILITRES
+        UNITS
+    }
+    Product --> "1" Category : category
+    Product --> "1" Supermarket : supermarket
+    Product --> Units : unit
+    Category --> "0..1" Category : parent

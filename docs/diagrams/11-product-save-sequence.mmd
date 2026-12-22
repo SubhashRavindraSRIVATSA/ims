@@ -1,0 +1,24 @@
+sequenceDiagram
+    actor U as User
+    participant F as Product form
+    participant S as Product API
+    participant K as StockService
+    participant DB as MySQL
+    U->>F: fill in and Save
+    alt new entry
+        F->>S: POST /api/products
+        S->>DB: check category and supermarket
+        S->>K: findExisting
+        alt no match
+            S->>DB: insert
+            S-->>F: 201 Created
+        else match
+            S->>K: topUp
+            S->>DB: update
+            S-->>F: 200 OK, topped up
+        end
+    else editing
+        F->>S: PUT /api/products/{id}
+        S->>DB: update, no merging
+        S-->>F: 200 OK
+    end
