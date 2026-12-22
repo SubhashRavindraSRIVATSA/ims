@@ -110,18 +110,4 @@ public class ProductServiceImpl implements ProductService {
         return supermarketRepository.findById(supermarket.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Supermarket not found with id: " + supermarket.getId()));
     }
-
-    private ProductResponse toResponse(Product p) {
-        return new ProductResponse(
-                p.getId(), p.getName(), p.getSku(), p.getPrice(),
-                p.getQuantityType(), p.getCategory().getId(), p.getCategory().getName(),
-                p.getCreatedAt(), p.getUpdatedAt()
-        );
-    }
-
-    private Product find(Long id) throws ChangeSetPersister.NotFoundException {
-        return products.findById(id)
-                .orElseThrow(() -> new ChangeSetPersister.NotFoundException());
-    }
-
 }

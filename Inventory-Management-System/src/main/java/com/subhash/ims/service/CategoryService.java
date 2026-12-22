@@ -4,8 +4,6 @@ import com.subhash.ims.entity.Category;
 
 import java.util.List;
 
-import java.util.List;
-
 public interface CategoryService {
     Category createCategory(Category category);
     List<Category> getAllCategories();

@@ -1,6 +1,6 @@
-package com.subhash.ims.Repository;
+package com.subhash.ims.repository;
 
-import com.subhash.ims.model.Category;
+import com.subhash.ims.entity.Category;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
