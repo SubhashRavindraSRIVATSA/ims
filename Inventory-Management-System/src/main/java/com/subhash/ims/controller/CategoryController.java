@@ -2,6 +2,7 @@ package com.subhash.ims.controller;
 
 import com.subhash.ims.entity.Category;
 import com.subhash.ims.service.CategoryService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -14,8 +15,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class CategoryController {
 
-    @Autowired
-    CategoryService categoryService;
+    private final CategoryService categoryService;
 
     @PostMapping
     public ResponseEntity<Category> createCategory(@Valid @RequestBody Category category) {
@@ -41,10 +41,5 @@ public class CategoryController {
     public ResponseEntity<Void> deleteCategory(@PathVariable Long id) {
         categoryService.deleteCategory(id);
         return ResponseEntity.noContent().build();
-    }
-
-    @GetMapping("/dropdown")
-    public List<CategoryDropdownResponse> getDropdownList() {
-        return categoryService.getDropdownList();
     }
 }
