@@ -53,7 +53,7 @@ public class CategoryGuesser {
             rule("Dairy", null, "lait", "yaourt", "yogourt", "yoghurt", "beurre", "creme", "milk", "butter", "cream",
                     "skyr", "fromage blanc", "oeuf", "egg"),
             rule("Oils & Liquids", null, "huile", "vinaigre", "oil!", "vinegar"),
-            rule("Spices", null, "epice", "curry", "curcuma", "paprika", "cumin", "poivre", "sel!", "cannelle", "spice",
+            rule("Spices", null, "coriandre moulu", "coriandre en poudre", "epice", "curry", "curcuma", "paprika", "cumin", "poivre", "sel!", "cannelle", "spice",
                     "herbes de provence", "piment", "moutarde", "ketchup", "mayonnaise"),
             rule("Seafood", null, "saumon", "thon", "poisson", "crevette", "cabillaud", "colin", "sardine", "moule",
                     "fish", "salmon", "tuna", "shrimp"),
@@ -63,14 +63,15 @@ public class CategoryGuesser {
             rule("Bakery", null, "pain!", "pain ", "baguette", "croissant", "brioche", "biscotte", "viennoiserie", "tartine",
                     "bread", "pain au"),
             rule("Grains & Pulses", null, "riz!", "riz ", "pate!", "pates!", "spaghetti", "farine", "lentille", "semoule",
-                    "haricot sec", "pois chiche", "quinoa", "ble!", "flocon", "avoine", "rice", "pasta", "flour", "lentil",
+                    "haricot sec", "haricot rouge", "haricot blanc", "pois chiche", "quinoa", "ble!", "flocon", "avoine", "rice", "pasta", "flour", "lentil",
                     "boulgour", "coquillette", "tagliatelle", "dal!", "dal "),
             rule("Vegetables", null, "tomate", "carotte", "salade", "courgette", "oignon", "pomme de terre", "poireau",
                     "concombre", "poivron", "champignon", "aubergine", "ail!", "brocoli", "chou", "epinard", "haricot vert",
                     "radis", "betterave", "celeri", "legume", "potato", "onion", "carrot", "lettuce", "patate", "avocat",
-                    "mais!", "petits pois"),
+                    "mais!", "petits pois", "gombo", "okra", "haricot coco", "haricot plat", "coriandre", "aneth",
+                    "persil", "menthe", "ciboulette"),
             rule("Fruits", null, "pomme", "banane", "orange", "citron", "fraise", "raisin", "poire", "kiwi", "mangue",
-                    "ananas", "peche", "abricot", "cerise", "melon", "pasteque", "framboise", "myrtille", "clementine",
+                    "ananas", "peche", "abricot", "cerise", "melon", "pasteque", "framboise", "myrtille", "clementine", "clemenvilla",
                     "mandarine", "fruit", "apple", "banana", "grape", "lemon", "nectarine", "prune"));
 
     /** Returns the best guess, or {@code null} when nothing matches. */

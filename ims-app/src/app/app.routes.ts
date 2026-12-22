@@ -10,5 +10,6 @@ export const routes: Routes = [
   { path: 'product-details/:id', loadComponent: () => import('./product/product-details/product-details').then((m) => m.ProductDetails) },
   { path: 'import-receipt', loadComponent: () => import('./receipt/receipt-import').then((m) => m.ReceiptImport) },
   { path: 'categories', loadComponent: () => import('./category/category-list').then((m) => m.CategoryList) },
+  { path: 'recipes', loadComponent: () => import('./recipes/recipes').then((m) => m.Recipes) },
   { path: '**', redirectTo: 'dashboard' },
 ];

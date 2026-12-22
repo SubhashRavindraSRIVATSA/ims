@@ -38,6 +38,7 @@ The system is a single-user web application that runs on one computer. An Angula
 | Receipt import | PDF or photo, reviewed by the user before saving |
 | Automatic top-up | Buying something already in stock increases its quantity |
 | Dashboard | Counts, stock value by category, low and out-of-stock items |
+| Recipe ideas | Vegetarian home recipes matched against stock (§9.6) |
 
 ## 2. Technology stack
 
@@ -141,7 +142,7 @@ A plain `mvn test` also runs `InventoryManagementSystemApplicationTests.contextL
 
 | Test | Covers |
 |---|---|
-| `ReceiptParserTest` | Lidl and Action layouts, sub-category suggestions |
+| `ReceiptParserTest` | Lidl, Action and Grand Frais layouts, sub-category suggestions |
 | `StockServiceTest` | name matching (including French/English), unit conversion, incompatible units |
 | `ims-app/src/app/**/*.spec.ts` | pages, product service, searchable select, PDF export |
 
@@ -310,6 +311,18 @@ TOTAL TTC                            7,03
 NOMBRE LIGNES: 4
 ```
 
+**Grand Frais layout** (digital PDF ticket)
+
+```text
+   HARICOT ROUGE GRAIN DE         3.99€
+   GOMBO                          2.52€
+     0.360 kg x 6.99 €/kg
+     Tare 0.005 kg x 6.99 €/kg -0.04€
+16 TOTAL
+```
+
+The `Tare` line is the packaging weight: it is taken off the quantity and the price per kg is unchanged. Origin and packaging words at the end of a name ("Import Pie", "Espagne V") are dropped, and the receipt's wording is kept in the description.
+
 | Parser output | Rule |
 |---|---|
 | Unit price | price actually paid, after discounts |
@@ -329,6 +342,12 @@ The rules cover, among others, Clothing (Men's and Women's), Grains & Pulses ›
 ### 9.5 Matching during review
 
 If a receipt line counts pieces and the same product is stocked in a weight or volume unit, the draft takes the stocked unit and warns you to check quantity and price.
+
+### 9.6 Recipe suggestions
+
+`GET /recipes` matches stock against `src/main/resources/recipes.json`, which holds the ingredient words, the assumed pantry basics and the recipes. `RecipeService` ignores products with no quantity left and non-food categories, then sorts recipes by the fewest missing ingredients. It checks presence only, not quantities. The `/recipes` page filters by cuisine and egg, and picks up to three daily ideas with at most one egg dish. To add or change a recipe, edit the JSON file and restart the backend.
+
+![Recipe ideas](images/ui-recipes.png)
 
 ## 10. REST API reference
 
@@ -439,6 +458,7 @@ Every page is lazy-loaded, then preloaded in the background.
 | `/product-details/:id` | `ProductDetails` |
 | `/import-receipt` | `ReceiptImport` |
 | `/categories` | `CategoryList`, with `CategoryDialog` |
+| `/recipes` | `Recipes` |
 
 ![Navigation](images/06-navigation.png)
 
@@ -515,7 +535,7 @@ Screenshots of the running application.
 
 **Functional**
 
-- Receipt parsing is rule-based and was developed against one Lidl and one Action sample. Always review the draft. On the Action photo, some characters are misread, including one article reference that cannot be edited on the review screen.
+- Receipt parsing is rule-based and was developed against one Lidl, one Action and one Grand Frais sample. Always review the draft. On the Action photo, some characters are misread, including one article reference that cannot be edited on the review screen.
 - Name matching knows only the listed words.
 - The low-stock threshold ignores units.
 - Matching loads all products of a supermarket into memory, which is fine at household scale.

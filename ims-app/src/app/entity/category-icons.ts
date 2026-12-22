@@ -19,6 +19,9 @@ export const CATEGORY_ICONS: CategoryIconDef[] = [
   { key: 'snacks', label: 'Snacks', keywords: ['snack', 'biscuit', 'cookie', 'chip', 'chocolate', 'sweet', 'candy'] },
   { key: 'frozen', label: 'Frozen', keywords: ['frozen', 'ice', 'freezer'] },
   { key: 'household', label: 'Household', keywords: ['household', 'cleaning', 'clean', 'soap', 'detergent', 'home'] },
+  { key: 'clothing', label: 'Clothing', keywords: ['cloth', 'apparel', 'garment'] },
+  { key: 'electronics', label: 'Electronics', keywords: ['electronic', 'electrical', 'car accessor'] },
+  { key: 'decoration', label: 'Decoration', keywords: ['decoration', 'christmas'] },
   { key: 'other', label: 'Other', keywords: [] },
 ];
 

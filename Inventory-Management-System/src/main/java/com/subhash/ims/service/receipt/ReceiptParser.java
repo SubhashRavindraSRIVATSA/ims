@@ -51,9 +51,15 @@ public class ReceiptParser {
     private static final Pattern QTY_DETAIL = Pattern.compile(
             "(\\d+(?:[.,]\\d+)?)\\s*(kg|g)?\\s*[xX*]\\s*(\\d+[.,]\\d{2,3})\\s*(?:€|eur)?\\s*(?:/\\s*kg)?",
             Pattern.CASE_INSENSITIVE);
+    // Grand Frais weighs with the packaging, then takes it off: "Tare 0.005 kg x 1.99 €/kg -0.01€"
+    private static final Pattern TARE = Pattern.compile("^tare\\s+(\\d+[.,]\\d+)\\s*kg\\b");
+    // Grand Frais names end in origin or packaging words, often cut off: "Poivron Vert Espagne V"
+    private static final Pattern ORIGIN_OR_PACKING = Pattern.compile(
+            "\\s+(?:import|impo|imp|espagne|esp|france|maroc|italie|colis|coli)\\b.*$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern DANGLING_WORD = Pattern.compile("\\s+(?:de|d['’])$", Pattern.CASE_INSENSITIVE);
     private static final Pattern LEADING_QTY = Pattern.compile("^(\\d{1,2})\\s*[xX*]\\s+(.*)$");
     private static final Pattern LEADING_CODE = Pattern.compile("^\\d{4,}\\s+");
-    private static final Pattern END_OF_ITEMS = Pattern.compile("^(total|net a payer|a payer|montant|nombre (de )?lignes)\\b.*");
+    private static final Pattern END_OF_ITEMS = Pattern.compile("^(?:\\d+\\s+)?(total|net a payer|a payer|montant|nombre (de )?lignes)\\b.*");
     private static final Pattern SKIP = Pattern.compile(
             "\\b(sous total|tva|t\\.v\\.a|carte|cb|visa|mastercard|espece|especes|rendu|monnaie|merci|ticket|siret|tel|www|"
                     + "caisse|caissier|hotesse|facture|cagnotte|fidelite|points?|articles?|bancaire|euro)\\b"
@@ -82,6 +88,12 @@ public class ReceiptParser {
             String n = norm(line);
 
             if (END_OF_ITEMS.matcher(n).matches() && !items.isEmpty()) break;
+
+            Matcher tare = TARE.matcher(n);
+            if (tare.find()) {
+                if (!items.isEmpty()) removeTare(items.get(items.size() - 1), number(tare.group(1)));
+                continue;
+            }
 
             // Quantity / weight details belonging to the previous product ("0,710 kg x 2,72 EUR/kg").
             Matcher q = QTY_DETAIL.matcher(line);
@@ -136,8 +148,26 @@ public class ReceiptParser {
             warnings.add("The receipt says it has " + declared + " lines but " + items.size()
                     + " were read. Please compare with the receipt.");
         }
-        return new Result(shop, items.stream().map(Item::toLine).toList(), warnings,
+        boolean grandFrais = shop != null && norm(shop).equals("grand frais");
+        List<Line> lines = items.stream().map(Item::toLine).map(l -> grandFrais ? shortenName(l) : l).toList();
+        return new Result(shop, lines, warnings,
                 declared != null && declared == items.size());
+    }
+
+    /** The weight is what was paid for, so the packaging comes off the quantity and the price per kg stays. */
+    private static void removeTare(Item item, BigDecimal tare) {
+        if (tare != null && item.unit == Units.KILOGRAMS && item.quantity.compareTo(tare) > 0) {
+            item.quantity = item.quantity.subtract(tare);
+        }
+    }
+
+    /** Drops origin and packaging words from the name; the receipt's wording is kept in the description. */
+    private static Line shortenName(Line line) {
+        String name = DANGLING_WORD.matcher(ORIGIN_OR_PACKING.matcher(line.name()).replaceFirst("")).replaceFirst("");
+        if (name.equals(line.name()) || letterCount(name) < 3) return line;
+        String note = "On receipt: " + line.name();
+        return new Line(name, line.quantity(), line.unit(), line.unitPrice(),
+                line.description() == null ? note : note + ". " + line.description());
     }
 
     /**

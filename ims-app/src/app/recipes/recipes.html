@@ -1,0 +1,80 @@
+<div class="page-header">
+  <div>
+    <h1>Recipe ideas</h1>
+    <p>Home-style vegetarian cooking from what you have in stock.</p>
+  </div>
+</div>
+
+@if (loading()) {
+  <p class="muted">Loading...</p>
+} @else if (data(); as d) {
+  <mat-card appearance="outlined" class="block">
+    <mat-card-content class="pad">
+      <strong>Recognised in your stock</strong>
+      <mat-chip-set aria-label="Ingredients in stock">
+        @for (i of d.inStock; track i.ingredient) {
+          <mat-chip [title]="i.products.join(', ')">{{ i.ingredient }}</mat-chip>
+        } @empty {
+          <span class="muted">No cooking ingredients found yet.</span>
+        }
+      </mat-chip-set>
+      <p class="muted">Assumed to be in your kitchen: {{ d.pantry.join(', ') }}.</p>
+    </mat-card-content>
+  </mat-card>
+
+  <div class="filters">
+    <mat-chip-listbox aria-label="Cuisine" [value]="cuisine()" (change)="cuisine.set($event.value ?? 'All')">
+      @for (c of cuisines; track c) { <mat-chip-option [value]="c">{{ c }}</mat-chip-option> }
+    </mat-chip-listbox>
+    <mat-checkbox [checked]="withEgg()" (change)="withEgg.set($event.checked)">Include egg dishes</mat-checkbox>
+    <mat-checkbox [checked]="onlyCookable()" (change)="onlyCookable.set($event.checked)">Only what I can cook now</mat-checkbox>
+  </div>
+
+  <div class="section-head">
+    <h2>Today's ideas</h2>
+    <button mat-button type="button" (click)="shuffle()"><mat-icon>shuffle</mat-icon> Show others</button>
+  </div>
+  <div class="ideas">
+    @for (r of ideas(); track r.name) {
+      <mat-card appearance="outlined">
+        <mat-card-content class="pad">
+          <h3>{{ r.name }}</h3>
+          <div class="muted">{{ r.cuisine }} &middot; {{ r.meal }} &middot; {{ r.minutes }} min</div>
+          @if (r.missing.length) { <div class="missing">Buy: {{ r.missing.join(', ') }}</div> }
+          @else { <div class="ready">You have what you need</div> }
+          <ol>
+            @for (s of r.steps; track $index) { <li>{{ s }}</li> }
+          </ol>
+        </mat-card-content>
+      </mat-card>
+    } @empty {
+      <p class="muted">Nothing is within two ingredients with these filters. Browse the list below.</p>
+    }
+  </div>
+
+  <h2>All recipes ({{ list().length }})</h2>
+  @for (r of list(); track r.name) {
+    <details class="recipe">
+      <summary>
+        <span class="name">{{ r.name }}</span>
+        <span class="muted">{{ r.cuisine }} &middot; {{ r.minutes }} min</span>
+        @if (r.adventurous) { <span class="tag">Try something new</span> }
+        @if (r.egg) { <span class="tag">Egg</span> }
+        <span class="status" [class.ready]="!r.missing.length" [class.missing]="r.missing.length">
+          {{ r.missing.length ? 'Missing: ' + r.missing.join(', ') : 'Ready to cook' }}
+        </span>
+      </summary>
+      <div class="body">
+        @if (r.have.length || r.extrasInStock.length) {
+          <p><strong>From your stock:</strong> {{ r.have.concat(r.extrasInStock).join(', ') }}</p>
+        }
+        @if (r.extrasNotInStock.length) { <p class="muted">Nice to add: {{ r.extrasNotInStock.join(', ') }}</p> }
+        <ol>
+          @for (s of r.steps; track $index) { <li>{{ s }}</li> }
+        </ol>
+      </div>
+    </details>
+  } @empty {
+    <p class="muted">No recipes match these filters.</p>
+  }
+}

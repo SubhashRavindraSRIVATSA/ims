@@ -29,6 +29,50 @@ class ReceiptParserTest {
             Nombre de lignes: 8
             """;
 
+    /** The text of the Grand Frais PDF ticket in public/facture-format. */
+    private static final String GRAND_FRAIS = """
+            GRAND FRAIS BLANQUEFORT
+            18 RUE JEAN DUVERT
+            33290 BLANQUEFORT
+            Prix
+            ----------------------------------------
+            Nr Carte: 0000000000
+            BLANQUEFORTDIS
+            HARICOT ROUGE GRAIN DE 3.99€
+            FL BLANQUEFORT
+            CHOU POINTU IMPORT PIE 1.99€
+            POMME GALA 0.86€
+            0.430 kg x 1.99 €/kg
+            Tare 0.005 kg x 1.99 €/kg -0.01€
+            GOMBO 2.52€
+            0.360 kg x 6.99 €/kg
+            Tare 0.005 kg x 6.99 €/kg -0.04€
+            BANANE 1.19€
+            0.600 kg x 1.99 €/kg
+            CORIANDRE BOUQUET COLI 0.90€
+            POIVRON VERT ESPAGNE V 1.12€
+            0.225 kg x 4.99 €/kg
+            16 TOTAL
+            17.41€
+            Total alimentaire 17.41 €
+            CN Sodexo @ 16.40€
+            Carte Bancaire 1.01€
+            """;
+
+    @Test
+    void readsAGrandFraisTicket() {
+        ReceiptParser.Result r = new ReceiptParser().parse(GRAND_FRAIS, List.of("Grand Frais", "Lidl"));
+        assertEquals("Grand Frais", r.supermarket());
+        assertEquals(List.of("Haricot Rouge Grain", "Chou Pointu", "Pomme Gala", "Gombo", "Banane",
+                        "Coriandre Bouquet", "Poivron Vert"),
+                r.lines().stream().map(ReceiptParser.Line::name).toList());
+
+        ReceiptParser.Line gombo = r.lines().get(3);                  // 5 g of packaging taken off the weight
+        assertEquals(0, gombo.quantity().compareTo(new java.math.BigDecimal("0.355")));
+        assertEquals(0, gombo.unitPrice().compareTo(new java.math.BigDecimal("6.99")));
+        assertEquals("On receipt: Poivron Vert Espagne V", r.lines().get(6).description());
+    }
+
     private final ReceiptParser.Result result = new ReceiptParser().parse(LIDL, List.of("Lidl"));
 
     private void assertLine(int index, String name, String quantity, Units unit, String unitPrice) {

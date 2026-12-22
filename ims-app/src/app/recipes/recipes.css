@@ -1,0 +1,16 @@
+.block { margin-bottom: 16px; }
+.pad { padding: 16px 20px !important; }
+.muted { color: var(--ims-muted); font-size: 13px; }
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-bottom: 8px; }
+.section-head { display: flex; align-items: center; justify-content: space-between; }
+.ideas { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+h3 { margin: 0 0 4px; font-size: 16px; }
+ol { padding-left: 18px; font-size: 13.5px; line-height: 1.55; }
+.ready { color: var(--ims-ok); font-size: 13px; font-weight: 600; }
+.missing { color: var(--ims-warn); font-size: 13px; }
+.recipe { background: var(--ims-surface); border: 1px solid var(--ims-border); border-radius: 12px; margin-bottom: 8px; }
+.recipe summary { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 16px; cursor: pointer; }
+.name { font-weight: 600; }
+.status { margin-left: auto; }
+.tag { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--ims-brand-soft); color: var(--ims-brand); }
+.body { padding: 0 16px 8px; }
