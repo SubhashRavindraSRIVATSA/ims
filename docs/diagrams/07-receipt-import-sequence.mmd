@@ -7,9 +7,10 @@ sequenceDiagram
     participant DB as MySQL
     U->>W: drop a PDF or photo
     W->>S: POST /api/receipts/analyze
-    S->>X: extract text, parse lines
     S->>DB: load categories and supermarkets
+    S->>X: extract text, parse with the shop's layout
     S->>K: findExisting(name, shop, unit)
+    Note over S: apply pack size, guess category
     S-->>W: Draft with items and warnings, nothing saved
     U->>W: review, correct, untick
     W->>S: POST /api/receipts/import

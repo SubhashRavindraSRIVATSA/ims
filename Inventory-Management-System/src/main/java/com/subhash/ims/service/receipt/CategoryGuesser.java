@@ -2,6 +2,8 @@ package com.subhash.ims.service.receipt;
 
 import org.springframework.stereotype.Component;
 
+import com.subhash.ims.service.receipt.shop.ReceiptText;
+
 import java.util.List;
 import java.util.regex.Pattern;
 
@@ -30,6 +32,9 @@ public class CategoryGuesser {
     private static final List<Rule> RULES = List.of(
             rule("Christmas Decorations", "Decoration", "suspension", "guirlande", "boule de noel", "sapin"),
             rule("Car Accessories", "Electronics", "support tel", "voiture", "allume-cigare"),
+            rule("Plants", "Decoration", "picea", "plante!", "orchidee", "succulente", "cactus"),
+            // Before the food rules: "moule" alone is a mussel.
+            rule("Kitchenware", "Household", "moule a ", "plateau en bois", "gant", "poele", "casserole"),
             // Clothing and baking first: their names often contain food or colour words.
             rule("Men's Clothing", "Clothing", "short h!", "shorts h!", "t-shirt h!", "pantalon h!", "pull h!",
                     "chaussettes h!", "boxer h!", "pyjama h!", "polo h!"),
@@ -47,7 +52,7 @@ public class CategoryGuesser {
                     "vin!", "cafe", "the!", "infusion", "sirop", "boisson", "perrier", "evian", "volvic", "juice", "water",
                     "beer", "wine", "tea!", "coffee", "badoit", "cidre", "whisky", "vodka"),
             rule("Snacks", null, "chips", "biscuit", "chocolat", "bonbon", "gateau", "cookie", "barre", "bar!", "madeleine",
-                    "cacahuete", "amande", "noix", "snack", "confiserie", "croustille", "pop corn", "nutella"),
+                    "cacahuete", "amande", "noix", "snack", "papillote", "confiserie", "croustille", "pop corn", "nutella"),
             rule("Cheese", "Dairy", "fromage", "emmental", "camembert", "mozzarella", "comte", "gouda", "chevre", "brie",
                     "roquefort", "parmesan", "raclette", "cheddar", "cheese", "feta", "reblochon", "cantal", "paneer"),
             rule("Dairy", null, "lait", "yaourt", "yogourt", "yoghurt", "beurre", "creme", "milk", "butter", "cream",
@@ -76,7 +81,7 @@ public class CategoryGuesser {
 
     /** Returns the best guess, or {@code null} when nothing matches. */
     public Guess guess(String productName) {
-        String n = ReceiptParser.norm(productName);
+        String n = ReceiptText.norm(productName);
         for (Rule r : RULES) {
             if (r.pattern().matcher(n).find()) {
                 return new Guess(r.category(), r.parent());

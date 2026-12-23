@@ -7,6 +7,7 @@ flowchart LR
         V[ProductDetails]
         R[ReceiptImport]
         C[CategoryList]
+        RE[Recipes]
     end
     subgraph services["Services"]
         DS[DashboardService]
@@ -15,14 +16,16 @@ flowchart LR
         SS[SupermarketService]
         US[UnitService]
         RS[ReceiptService]
+        RCS[RecipeService]
         EX["PdfExportService<br/>csv-export"]
     end
     API[["REST API /api"]]
-    App --> D & L & F & V & R & C
+    App --> D & L & F & V & R & C & RE
     D --> DS & US
     L --> PS & CS & SS & US & EX
     F --> PS & CS & SS & US
     V --> PS & US
     R --> RS & CS & SS & US
     C --> CS
-    DS & PS & CS & SS & US & RS --> API
+    RE --> RCS
+    DS & PS & CS & SS & US & RS & RCS --> API

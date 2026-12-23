@@ -4,6 +4,7 @@ flowchart LR
         CC[CategoryController]
         RC[ReceiptController]
         DC[DashboardController]
+        RCP[RecipeController]
         SC[SupermarketController]
         UC[UnitController]
     end
@@ -12,10 +13,12 @@ flowchart LR
         CS[CategoryServiceImpl]
         RS[ReceiptServiceImpl]
         DS[DashboardService]
+        REC[RecipeService]
         STK[StockService]
         PN[ProductNames]
-        TX[ReceiptTextExtractor]
-        RP[ReceiptParser]
+        TX["ReceiptTextExtractor<br/>+ PhotoOrientation"]
+        RP["ReceiptParser<br/>+ shop layouts"]
+        PK[PackSize]
         CG[CategoryGuesser]
     end
     subgraph data["Repositories"]
@@ -27,9 +30,11 @@ flowchart LR
     CC --> CS
     RC --> RS
     DC --> DS
+    RCP --> REC
     SC --> SR
     PS --> STK & PR & CR & SR
     CS --> CR & PR
-    RS --> STK & TX & RP & CG & PR & CR & SR
+    RS --> STK & TX & RP & PK & CG & PR & CR & SR
     DS --> PR & CR
+    REC --> PR
     STK --> PN & PR

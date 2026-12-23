@@ -3,10 +3,11 @@ flowchart TD
     B -- yes --> C{"Text layer of 40+ characters?"}
     C -- yes --> P[Parse the text]
     C -- no --> D["Render up to 3 pages at 300 dpi and OCR"] --> P
-    B -- no --> E["First pass: greyscale, width at least 1500<br/>OCR page mode 4, then parse"]
-    E --> G{"Line count equals<br/>'Nombre de lignes'?"}
+    B -- no --> O["Turn upright using the EXIF orientation"]
+    O --> E["First pass: greyscale, width at least 1500<br/>OCR page mode 4, then parse"]
+    E --> G{"Reading complete?<br/>agrees with the printed<br/>counts and total"}
     G -- yes --> K
-    G -- "no, or not stated" --> H["Second pass: adaptive threshold<br/>OCR page mode 6, parse, keep the better"] --> K
+    G -- "no, or not stated" --> H["Second pass: adaptive threshold, OCR page mode 6<br/>the shop layout picks or combines the readings"] --> K
     P --> K{Any lines?}
     K -- no --> L[HTTP 422]
-    K -- yes --> M["Guess categories, match existing stock,<br/>build the Draft with warnings"]
+    K -- yes --> M["Apply pack sizes, guess categories,<br/>match stock, build the Draft with warnings"]

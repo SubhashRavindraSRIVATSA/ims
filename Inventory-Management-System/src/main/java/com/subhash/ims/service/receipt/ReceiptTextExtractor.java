@@ -60,7 +60,7 @@ public class ReceiptTextExtractor {
             if (img == null) {
                 throw new IllegalArgumentException("This image could not be read. Use a JPEG, PNG, GIF or BMP file.");
             }
-            return ocr(prepare(img));
+            return ocr(prepare(PhotoOrientation.upright(img, bytes)));
         } catch (IOException e) {
             throw new IllegalArgumentException("This image could not be read.");
         }
@@ -73,7 +73,7 @@ public class ReceiptTextExtractor {
             if (img == null) {
                 throw new IllegalArgumentException("This image could not be read. Use a JPEG, PNG, GIF or BMP file.");
             }
-            return ocr(removeShadows(resize(img, 1500)), 6);
+            return ocr(removeShadows(resize(PhotoOrientation.upright(img, bytes), 1500)), 6);
         } catch (IOException e) {
             throw new IllegalArgumentException("This image could not be read.");
         }

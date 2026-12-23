@@ -18,8 +18,8 @@ public class SupermarketSeeder implements ApplicationRunner {
 
     public static final List<String> FRENCH_SUPERMARKETS = List.of(
             "Action", "Aldi", "Auchan", "Biocoop", "Carrefour", "Casino", "Cora", "Franprix",
-            "Grand Frais", "Intermarché", "Leclerc", "Lidl", "Match", "Monoprix", "Naturalia",
-            "Netto", "Picard", "Super U");
+            "Grand Frais", "IKEA", "Intermarché", "Leclerc", "Lidl", "Match", "Monoprix", "Naturalia",
+            "Netto", "Picard", "Stokomani", "Super U");
 
     private final SupermarketRepository repository;
 

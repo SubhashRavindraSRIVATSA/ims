@@ -13,6 +13,7 @@ import com.subhash.ims.repository.SupermarketRepository;
 import com.subhash.ims.service.ReceiptService;
 import com.subhash.ims.service.StockService;
 import com.subhash.ims.service.receipt.CategoryGuesser;
+import com.subhash.ims.service.receipt.PackSize;
 import com.subhash.ims.service.receipt.ReceiptParser;
 import com.subhash.ims.service.receipt.ReceiptTextExtractor;
 import lombok.RequiredArgsConstructor;
@@ -100,7 +101,8 @@ public class ReceiptServiceImpl implements ReceiptService {
 
         List<DraftItem> items = new ArrayList<>();
         List<String> unitNotes = new ArrayList<>();
-        for (ReceiptParser.Line l : parsed.lines()) {
+        for (ReceiptParser.Line read : parsed.lines()) {
+            ReceiptParser.Line l = inPackUnit(read, shopId);
             String cat = "Other";
             String parent = null;
 
@@ -148,6 +150,19 @@ public class ReceiptServiceImpl implements ReceiptService {
         warnings.add(0, "This receipt was read automatically on your computer. Please check names, quantities, "
                 + "prices and categories before importing.");
         return new Draft(shopName, shopId, items, warnings);
+    }
+
+    /**
+     * A line counted in pieces whose name gives a weight or volume is restated in kg or L. It stays in pieces when
+     * you already stock the product in a unit that could not be topped up that way.
+     */
+    private ReceiptParser.Line inPackUnit(ReceiptParser.Line line, Long shopId) {
+        PackSize pack = line.unit() == Units.UNITS ? PackSize.of(line.name()).orElse(null) : null;
+        if (pack == null) {
+            return line;
+        }
+        Product stocked = shopId == null ? null : stock.findExisting(line.name(), shopId, pack.unit()).orElse(null);
+        return stocked == null || StockService.compatible(stocked.getUnit(), pack.unit()) ? pack.apply(line) : line;
     }
 
     // ------------------------------------------------------------------ import

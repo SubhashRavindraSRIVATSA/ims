@@ -2,7 +2,7 @@
 
 Inventory management for household grocery stock: products, categories and sub-categories, supermarkets, a dashboard, supermarket receipt import (OCR), and PDF/CSV export.
 
-*Describes the working tree of branch `ims-server-simplified` on 22 December 2026, including changes not yet committed.*
+*Describes the working tree of branch `main` on 23 December 2026, including receipt-reading changes not yet committed.*
 
 ## Contents
 
@@ -35,10 +35,10 @@ The system is a single-user web application that runs on one computer. An Angula
 | Products | Create, view, edit, delete; search, filter, sort, paginate |
 | Bulk actions | Select several products; delete, export PDF, export CSV |
 | Categories | Two-level tree (category and sub-category) with icons |
-| Receipt import | PDF or photo, reviewed by the user before saving |
+| Receipt import | PDF or photo from Action, Aldi, Grand Frais, IKEA, Leclerc, Lidl, Stokomani and others, reviewed before saving |
 | Automatic top-up | Buying something already in stock increases its quantity |
 | Dashboard | Counts, stock value by category, low and out-of-stock items |
-| Recipe ideas | Vegetarian home recipes matched against stock (§9.6) |
+| Recipe ideas | Vegetarian home recipes matched against stock (§8.6) |
 
 ## 2. Technology stack
 
@@ -71,18 +71,19 @@ ims/
 │     ├─ main/java/com/subhash/ims/
 │     │  ├─ config/        CorsConfig, SecurityConfig, SupermarketSeeder
 │     │  ├─ controller/    REST endpoints
-│     │  ├─ dto/           DashboardStats, ReceiptDtos, UnitOption
+│     │  ├─ dto/           DashboardStats, ReceiptDtos, RecipeDtos, UnitOption
 │     │  ├─ entity/        Product, Category, Supermarket, Units
 │     │  ├─ exception/     custom exceptions + GlobalExceptionHandler
 │     │  ├─ repository/    Spring Data JPA interfaces
-│     │  └─ service/       business logic; receipt/ = OCR, parser, category guesser
-│     ├─ main/resources/application.properties
+│     │  └─ service/       business logic; receipt/ = OCR, parser, pack sizes, categories
+│     │                    receipt/shop/ = one layout per supermarket
+│     ├─ main/resources/  application.properties, recipes.json
 │     └─ test/java/
 ├─ ims-app/                            Angular frontend
 │  ├─ public/icons/                    SVG category and product icons
 │  ├─ public/facture-format/           sample receipts used for development
 │  └─ src/app/
-│     ├─ dashboard/  product/  receipt/  category/     pages
+│     ├─ dashboard/ product/ receipt/ category/ recipes/  pages
 │     ├─ service/    HTTP clients, PDF and CSV export
 │     ├─ shared/     reusable components
 │     └─ entity/     TypeScript models and icon catalogues
@@ -93,7 +94,7 @@ ims/
 
 ### Prerequisites
 
-- JDK 22
+- JDK 22 (`JAVA_HOME` must point to it)
 - Maven
 - Node.js with npm (developed with Node 24, npm 11)
 - MySQL listening on port 3308, with a database named `gms2`
@@ -131,7 +132,7 @@ npm run build                # production build in dist/
 ```bash
 # backend unit tests (no database needed)
 cd Inventory-Management-System
-mvn test -Dtest='StockServiceTest,ReceiptParserTest'
+mvn test -Dtest='*Test,!InventoryManagementSystemApplicationTests'
 
 # frontend
 cd ims-app
@@ -142,7 +143,11 @@ A plain `mvn test` also runs `InventoryManagementSystemApplicationTests.contextL
 
 | Test | Covers |
 |---|---|
-| `ReceiptParserTest` | Lidl, Action and Grand Frais layouts, sub-category suggestions |
+| `ReceiptParserTest` | every supermarket layout, category suggestions |
+| `PackSizeTest` | weights and volumes read from names |
+| `PhotoOrientationTest` | turning sideways photos upright |
+| `ReceiptServiceImplTest` | the unit a draft proposes for packs |
+| `RecipeServiceTest` | recipe matching against stock |
 | `StockServiceTest` | name matching (including French/English), unit conversion, incompatible units |
 | `ims-app/src/app/**/*.spec.ts` | pages, product service, searchable select, PDF export |
 
@@ -186,7 +191,10 @@ Controllers handle HTTP, services hold the rules, repositories handle persistenc
 | `StockService` | the single "already in stock?" rule and unit conversion |
 | `ProductNames` | comparable key for French and English names |
 | `ReceiptTextExtractor` | PDF text extraction, image preparation, OCR |
-| `ReceiptParser` | turns receipt text into product lines |
+| `ReceiptParser` | picks the supermarket layout and turns receipt text into product lines |
+| `receipt/shop/*Receipt` | one reader per supermarket layout, plus `OtherShopReceipt` for the rest |
+| `PackSize`, `PhotoOrientation` | weight or volume from a name; upright photos |
+| `RecipeService` | recipe suggestions from stock |
 | `CategoryGuesser` | keyword rules from product name to category |
 | `DashboardService` | aggregate queries for the dashboard |
 
@@ -267,6 +275,12 @@ A product is *low* when its quantity is at or below the threshold (10) **in its 
 
 ![Dashboard sequence](images/14-dashboard-sequence.png)
 
+### 8.6 Recipe suggestions
+
+`GET /recipes` matches stock against `src/main/resources/recipes.json`, which holds the ingredient words, the assumed pantry basics and the recipes. `RecipeService` ignores products with no quantity left and non-food categories, then sorts recipes by the fewest missing ingredients. It checks presence only, not quantities. The `/recipes` page filters by cuisine and egg, and picks up to three daily ideas with at most one egg dish. To add or change a recipe, edit the JSON file and restart the backend.
+
+![Recipe ideas](images/ui-recipes.png)
+
 ## 9. Receipt import
 
 Two steps: **analyze** reads the file and saves nothing; **import** saves what the user confirmed.
@@ -284,13 +298,30 @@ Two steps: **analyze** reads the file and saves nothing; **import** saves what t
 
 ![OCR pipeline](images/08-ocr-pipeline.png)
 
-The second pass removes shadows by comparing each pixel with the mean of its neighbourhood (radius 30, black when below 85 % of the mean). It helps crumpled or unevenly lit photos.
+- A digital PDF is read directly; a scanned one is rendered and read with OCR.
+- A photo that a phone stored sideways is first turned upright from its EXIF orientation (`PhotoOrientation`), because Java ignores that tag.
+- A second OCR pass runs when the first reading is incomplete. It removes shadows by comparing each pixel with the mean of its neighbourhood (radius 30, black when below 85 % of the mean), which helps crumpled or unevenly lit photos.
 
 ### 9.3 Parsing
 
+`ReceiptParser` asks each layout in `service/receipt/shop` whether the text is one of its receipts, and the first that says yes reads it. `ReceiptLayout.combine` decides what to do with two OCR passes: by default the better reading is kept.
+
 ![Parser](images/09-parser.png)
 
-**Lidl layout**
+| Layout | Recognised by | Checked against | Special handling |
+|---|---|---|---|
+| `LeclercReceipt` | `Total N articles` | total, article count | takes prices from the second pass when only that adds up |
+| `AldiReceipt` | `lignes d'articles` | `A PAYER`, line count | discounts, `180G` read as `1806` |
+| `StokomaniReceipt` | name, or `Description / EAN` | `TOTAL` | fills lost prices from the second pass |
+| `IkeaReceipt` | `Art/EAN` | `TOTAL`, `Total articles` | article number on its own line |
+| `ActionReceipt` | a "code, price, total" row | `Nombre lignes` | name on the following 1 or 2 lines |
+| `GrandFraisReceipt` | name, or `Tare` lines | `Nombre de lignes`, if printed | packaging weight, origin words |
+| `LidlReceipt` | name, or `Lidl Plus` | `Nombre de lignes` | none beyond the shared reading |
+| `OtherShopReceipt` | anything else | `Nombre de lignes`, if printed | none |
+
+Grand Frais, Lidl and other shops share `LineByLineReceipt`: one product per line ending in its price, optionally with quantity, weight, column and discount lines. Lines containing words such as *total*, *carte*, *tel* or *points* are skipped.
+
+#### Lidl
 
 ```text
 Article                 P.U.EUR  Qté   EUR
@@ -301,7 +332,7 @@ Avocat                     0,99   2    1,98 A T
 Nombre de lignes: 8
 ```
 
-**Action layout**
+#### Action
 
 ```text
 3006035     1,57      1       1     1,57
@@ -311,7 +342,7 @@ TOTAL TTC                            7,03
 NOMBRE LIGNES: 4
 ```
 
-**Grand Frais layout** (digital PDF ticket)
+#### Grand Frais (digital PDF)
 
 ```text
    HARICOT ROUGE GRAIN DE         3.99€
@@ -323,31 +354,79 @@ NOMBRE LIGNES: 4
 
 The `Tare` line is the packaging weight: it is taken off the quantity and the price per kg is unchanged. Origin and packaging words at the end of a name ("Import Pie", "Espagne V") are dropped, and the receipt's wording is kept in the description.
 
+#### Leclerc
+
+```text
+                                    TTC  TVA
+TOASTS APERO CAMP PASQUIER 100G    1.50 1
+BEURRE DOUX PRESIDENT 250G         2.75 1
+Total 8 articles                  13.01
+Bon immediat                       0.45
+```
+
+If the first pass does not add up, prices from the second are used when exactly one combination gives the printed total; otherwise the draft warns you. `Bon immediat` applies to the whole receipt, so it is reported but not spread over the products. If the shop name is not readable, Leclerc is assumed and the draft says so. Cut-off endings such as a lone `1` or `K` are removed from names.
+
+#### Aldi
+
+```text
+MINI PAPILLOTES 180G          5,99 € 1
+       1 x    5,99 €
+remise immédiate             -1,20 €
+Nombre de lignes d'articles 1
+A PAYER                       4,79 €
+```
+
+A `remise` belongs to the article above it. A single unreadable discount is worked out from `A PAYER`. A name ending in a round number followed by 6 is read as grams.
+
+#### Stokomani
+
+```text
+DESCRIPTION / EAN                    PRIX EUR  G
+X PLATEAU EN BOIS CE 8721305038933       3,99  7
+  50% DE REMISE                          2,00-
+GANT PRINTE 18X32C 3666989459771         3,99  7
+TOTAL                                    9,97
+```
+
+Product lines are recognised by the article number. A line with no readable price in either pass is named in a warning.
+
+#### IKEA (digital PDF)
+
+```text
+Art/EAN 50640331       21702
+PICEA GLAUCA CONICA         4,99   2
+TOTAL                       4,99
+Total articles:      1
+```
+
+Only the lines between the first article number and `TOTAL` are products. The article number is kept in the description.
+
+#### What a layout returns
+
 | Parser output | Rule |
 |---|---|
-| Unit price | price actually paid, after discounts |
-| Description | shelf price and discount, and/or article reference |
+| Unit price | price actually paid, after discounts on that line |
+| Description | shelf price and discount, article reference, or the receipt's original name |
 | Unit | `KILOGRAMS` for weighed lines, otherwise `UNITS` |
-| Supermarket | name found in the first 15 lines; "Lidl Plus" or the Action row layout as fallbacks |
-| Warning | when the lines read differ from the stated line count |
+| Supermarket | name found in the first 15 lines, else the layout's own fallback |
+| Warnings | when the lines read differ from the stated count or total |
+| Complete | the reading agrees with what the receipt states about itself |
 
-### 9.4 Category suggestion
+### 9.4 Pack sizes
+
+When a line is counted in pieces and its name gives a weight or volume (`250g`, `33cl`, `6x1,5L`, a bare `KG`), the draft restates it in kg or L (`PackSize`): one `Beurre 250g` at 2.75 becomes 0.25 kg at 11.00 per kg, and the pack price is kept in the description. It stays in pieces if you already stock the product at that shop in a unit that could not be topped up this way, and for containers such as bin bags, where the litres are a capacity.
+
+### 9.5 Category suggestion
 
 1. If the product name contains the name of an existing category (4 characters or more), use it.
 2. Otherwise apply the ordered keyword rules in `CategoryGuesser`; the first match wins.
 3. Otherwise use `Other`.
 
-The rules cover, among others, Clothing (Men's and Women's), Grains & Pulses › Baking, Electronics › Car Accessories, Decoration › Christmas Decorations, Household, Dairy › Cheese and the main food groups. Missing categories are created at import time.
+The rules cover, among others, Clothing (Men's and Women's), Grains & Pulses › Baking, Electronics › Car Accessories, Decoration › Christmas Decorations and Plants, Household › Kitchenware, Dairy › Cheese and the main food groups. Missing categories are created at import time.
 
-### 9.5 Matching during review
+### 9.6 Matching during review
 
-If a receipt line counts pieces and the same product is stocked in a weight or volume unit, the draft takes the stocked unit and warns you to check quantity and price.
-
-### 9.6 Recipe suggestions
-
-`GET /recipes` matches stock against `src/main/resources/recipes.json`, which holds the ingredient words, the assumed pantry basics and the recipes. `RecipeService` ignores products with no quantity left and non-food categories, then sorts recipes by the fewest missing ingredients. It checks presence only, not quantities. The `/recipes` page filters by cuisine and egg, and picks up to three daily ideas with at most one egg dish. To add or change a recipe, edit the JSON file and restart the backend.
-
-![Recipe ideas](images/ui-recipes.png)
+If a receipt line counts pieces and the same product is stocked in a weight or volume unit, the draft takes the stocked unit and warns you to check quantity and price. Changing the unit on the review screen does not recalculate quantity or price.
 
 ## 10. REST API reference
 
@@ -397,6 +476,7 @@ Product request body:
 | `GET /supermarkets` | sorted by name |
 | `GET /units` | `{code, label, symbol}`; cacheable for 1 hour |
 | `GET /dashboard?lowStockThreshold=10` | totals, per-category summary, low-stock items |
+| `GET /recipes` | ingredients in stock, pantry basics and recipes (§8.6) |
 
 ### Receipts
 
@@ -518,8 +598,10 @@ Screenshots of the running application.
 |---|---|
 | A French/English word | `ENGLISH` or `PHRASES` in `service/ProductNames.java` |
 | A category keyword | `RULES` in `service/receipt/CategoryGuesser.java` (order matters) |
-| A receipt layout | `ReceiptParser`; add the OCR text of a sample to `ReceiptParserTest` |
-| A supermarket | `FRENCH_SUPERMARKETS` in `config/SupermarketSeeder.java` |
+| A receipt layout | a `ReceiptLayout` class in `service/receipt/shop`, listed in `ReceiptParser` (order matters); add the OCR text of a sample to `ReceiptParserTest` |
+| A supermarket | `FRENCH_SUPERMARKETS` in `config/SupermarketSeeder.java` (added at startup) |
+| A pack-size spelling or container word | `service/receipt/PackSize.java` |
+| A recipe | `src/main/resources/recipes.json`, then restart |
 | A unit | `Units` (backend), `UnitCode` (`entity/unit.ts`), `StockService` dimension and size; check the database column |
 | An icon | SVG in `public/icons/...` and an entry in `category-icons.ts` or `product-icons.ts` |
 | A bulk action | `product-list.ts` and `.html`; add a bulk endpoint if it changes data |
@@ -530,18 +612,25 @@ Screenshots of the running application.
 
 - No authentication or authorisation. Do not expose port 8080 beyond your own computer. The server listens on all network interfaces by default, so check your firewall, or set `server.address=127.0.0.1`.
 - `application.properties` is tracked by git and contains a database password and a JWT secret. Move them to environment variables and change them if the repository is or was shared.
+- The sample receipts in `ims-app/public/facture-format` carry personal details (loyalty card number, last digits of a payment card), are in git (committed or staged), and are copied into the frontend build. `src/test/resources` would be a safer place.
 - `sample-data.sql` drops tables.
 - No database migration tool; the schema relies on `ddl-auto=update`.
 
-**Functional**
+**Receipt reading**
 
-- Receipt parsing is rule-based and was developed against one Lidl, one Action and one Grand Frais sample. Always review the draft. On the Action photo, some characters are misread, including one article reference that cannot be edited on the review screen.
+- Each layout was built from a single sample receipt. Always review the draft.
+- Not yet seen on a real receipt, so untested or unsupported: quantities above one for Leclerc, Aldi, Stokomani (not supported) and IKEA; IKEA discounts.
+- A shop name is matched inside other words in the first 15 lines: "Transaction" can be read as *Action*.
+- In the shared line-by-line reading, a product whose name contains a skipped word (*tel*, *points*) is dropped without a warning.
+- A single line shaped like an Action row makes an otherwise unrecognised receipt be read as Action.
+- OCR misreads characters, for example in names and article references on the Action photo.
+- Pack-size detection can read a container's capacity as stock (a "1 L box"); only bin bags, buckets and similar are excluded.
+- If the shop is not detected and you pick one where the product is stocked in pieces, importing a kg or L line fails until you change it to pieces.
+
+**Other**
+
 - Name matching knows only the listed words.
 - The low-stock threshold ignores units.
 - Matching loads all products of a supermarket into memory, which is fine at household scale.
-
-**Project hygiene**
-
-- The repository is mid-migration from Gradle to Maven, and much of the current code is uncommitted.
 - The API URL and CORS origin are hard-coded for local use.
 - Three declared Maven dependencies are unused (§2).
